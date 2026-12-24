@@ -5,7 +5,8 @@
   if (!hero || !window.MSHeroScene) return;
 
   // Début de chaque étape, sur l'ensemble du scroll (0 à 1). Le dernier chiffre est la fin.
-  var STOPS = [0, 0.2, 0.44, 0.72, 1];
+  // Ces valeurs suivent le montage des images (blender/film.py) : à changer ensemble.
+  var STOPS = [0, 0.16, 0.36, 0.72, 1];
   var TOP_SPEED = 120;
 
   var media = hero.querySelector('.msh-media');
@@ -26,7 +27,7 @@
     var k = STOPS.slice(0, 4).map(function (s, i) { return clamp((p - s) / (STOPS[i + 1] - s)); });
     var g = 0;
     while (g < 3 && p >= STOPS[g + 1]) g++;
-    var drive = Math.max(0, (k[3] - 0.34) / 0.56);
+    var drive = Math.max(0, (k[3] - 0.32) / 0.6);
     return { p: p, k: k, gear: g, drive: drive, speed: Math.round(clamp(drive) * TOP_SPEED) };
   }
 
@@ -103,7 +104,7 @@
     if (reduced.matches) {
       // Version sans animation : 4 images fixes, l'une après l'autre
       hero.classList.remove('is-live');
-      [0.08, 0.41, 0.58, 0.97].forEach(function (p, i) {
+      [0.1, 0.35, 0.51, 0.93].forEach(function (p, i) {
         texts[i].removeAttribute('style');
         var fig = document.createElement('figure');
         fig.setAttribute('aria-hidden', 'true');
@@ -113,7 +114,7 @@
       return;
     }
     hero.classList.add('is-live');
-    scene = window.MSHeroScene.create(media);
+    scene = window.MSHeroScene.create(media, true);
     measure(); current = target; paint(current);
   }
 

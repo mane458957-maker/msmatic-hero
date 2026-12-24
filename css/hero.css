@@ -2,7 +2,7 @@
 .msh{
   --blue:rgb(85,131,195);
   --bg:#07090d;
-  --track:560vh;              /* longueur du scroll : plus grand = plus lent */
+  --track:720vh;              /* longueur du scroll : plus grand = plus lent */
   position:relative;background:var(--bg);color:#fff;
   font-family:"Open Sans",sans-serif;
 }
@@ -20,7 +20,7 @@
 }
 .msh-text{padding:3rem 0}
 .msh-text figure{margin:1.5rem 0 0;aspect-ratio:16/9;overflow:hidden}
-.msh-media svg,.msh-text svg{display:block;width:100%;height:100%}
+.msh-media canvas,.msh-text canvas{display:block;width:100%;height:100%}
 .msh-shift,.msh-speed{display:none}
 
 /* ---- Mode animé ---- */
@@ -31,6 +31,11 @@
 .is-live .msh-texts{position:absolute;left:clamp(1.25rem,3vw,2.5rem);right:7rem;top:clamp(6rem,17vh,11rem)}
 .is-live .msh-text{position:absolute;inset:0 0 auto;padding:0;opacity:0;will-change:opacity,transform}
 .is-live .msh-text:first-child{opacity:1}
+
+.is-live .msh-media::after{ /* voile léger pour garder le titre et le levier lisibles */
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(rgba(7,9,13,.72),rgba(7,9,13,.35) 26%,transparent 46%),linear-gradient(270deg,rgba(7,9,13,.55),transparent 16%);
+}
 
 /* Levier P-R-N-D */
 .is-live .msh-shift{
@@ -69,7 +74,7 @@
 .msh-speed span{font-size:.95rem;color:#c6cfdb}
 
 @media (max-width:767px){
-  .msh{--track:480vh}
+  .msh{--track:620vh}
   .msh-head{display:block}
   .msh-head p{margin-top:.6rem;font-size:.85rem}
   .is-live .msh-texts{right:1.25rem;top:7.25rem}
