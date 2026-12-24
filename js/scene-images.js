@@ -2,12 +2,13 @@
    Pour passer à la qualité finale : remplacer les fichiers de img/film/ (1600 px) et img/film-m/ (1000 px, téléphones), puis ajuster COUNT. */
 window.MSHeroScene = (function () {
   var COUNT = 161;
+  var V = 2;   // à augmenter quand les images changent, pour ne pas garder les anciennes en mémoire
   var BASE = (document.currentScript && document.currentScript.src || '').replace(/js\/[^/]*$/, '') + 'img/' + (Math.min(screen.width, screen.height) < 600 ? 'film-m/' : 'film/');   // images plus légères sur téléphone
   var BG = '7,9,13';
   // Sur téléphone l'image est rognée : [avancement, point horizontal au centre, zoom]
   var FOCUS = [[0, 0.5, 1.3], [0.175, 0.5, 1.3], [0.246, 0.47, 1.5], [0.35, 0.47, 1.5], [0.46, 0.5, 1.5], [0.512, 0.5, 1.5], [0.56, 0.5, 1.3], [0.632, 0.5, 1.3], [0.675, 0.46, 1.55], [0.722, 0.46, 1.55], [0.85, 0.42, 1.35], [1, 0.3, 1.35]];
 
-  function url(i) { return BASE + ('000' + i).slice(-4) + '.webp'; }
+  function url(i) { return BASE + ('000' + i).slice(-4) + '.webp?v=' + V; }
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function focusAt(p) {
     for (var i = 1; i < FOCUS.length; i++) if (p <= FOCUS[i][0]) {

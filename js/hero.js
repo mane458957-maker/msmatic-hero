@@ -51,7 +51,7 @@
       var b = i === 3 ? 0 : clamp((s.k[i] - 0.88) / 0.12);  // disparition
       var up = 1 - Math.pow(1 - a, 2), side = 1 - a * a * (3 - 2 * a);
       el.style.opacity = s.gear === i ? clamp(a / 0.12) * (1 - b) : 0;
-      el.style.transform = 'translate(' + (tall ? 0 : side * FROM[i][0] * W).toFixed(1) + 'px,' + ((1 - up) * FROM[i][1] * H * (tall ? 0.85 : 1) - b * 28).toFixed(1) + 'px)';
+      el.style.transform = 'translate(' + (tall ? 0 : side * FROM[i][0] * W).toFixed(1) + 'px,' + ((1 - up) * (tall ? 0.42 * W : FROM[i][1] * H) - b * 28).toFixed(1) + 'px)';
     });
 
     services.forEach(function (el, i) {
