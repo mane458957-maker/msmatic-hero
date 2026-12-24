@@ -11,7 +11,7 @@
   var SERVICES = [0.172, 0.4375, 0.539, 0.641, 0.758];
   var TOP_SPEED = 80;
 
-  var media = hero.querySelector('.msh-media');
+  var media = hero.querySelector('.msh-media'), front = hero.querySelector('.msh-front');
   var stage = hero.querySelector('.msh-stage');
   var texts = [].slice.call(hero.querySelectorAll('.msh-text'));
   var services = [].slice.call(hero.querySelectorAll('.msh-svc li'));
@@ -20,6 +20,11 @@
   var speedBox = hero.querySelector('.msh-speed');
   var speedNum = speedBox.querySelector('b');
   var reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // D'où sort chaque titre, derrière la voiture : décalage de départ, en part de la largeur et de la hauteur d'écran
+  var FROM = [[0.2, 0.42], [0.2, 0.42], [0.22, 0.42], [0.42, 0.4]];
+  var RISE = [0, 0.55, 0.13, 0.4];    // part de l'étape que dure la montée
+  var intro = 1;                      // montée du premier titre, à l'arrivée sur la page
 
   var scene = null, target = 0, current = 0, gear = -1, raf = 0, last = 0;
 
@@ -36,13 +41,17 @@
 
   function paint(p) {
     var s = stateAt(p);
+    var rise = s.gear === 0 ? intro : s.k[s.gear] / RISE[s.gear];
+    s.cover = rise < 1;               // un titre monte : la voiture doit passer devant lui
     scene.render(s);
 
+    var W = stage.offsetWidth, H = stage.offsetHeight, tall = W / H < 1.1;
     texts.forEach(function (el, i) {
-      var a = i === 0 ? 1 : clamp(s.k[i] / 0.12);           // apparition
+      var a = i === 0 ? intro : clamp(s.k[i] / RISE[i]);    // montée depuis l'arrière de la voiture
       var b = i === 3 ? 0 : clamp((s.k[i] - 0.88) / 0.12);  // disparition
-      el.style.opacity = s.gear === i ? a * (1 - b) : 0;
-      el.style.transform = 'translateY(' + ((1 - a) * 28 - b * 28) + 'px)';
+      var up = 1 - Math.pow(1 - a, 2), side = 1 - a * a * (3 - 2 * a);
+      el.style.opacity = s.gear === i ? clamp(a / 0.12) * (1 - b) : 0;
+      el.style.transform = 'translate(' + (tall ? 0 : side * FROM[i][0] * W).toFixed(1) + 'px,' + ((1 - up) * FROM[i][1] * H * (tall ? 0.85 : 1) - b * 28).toFixed(1) + 'px)';
     });
 
     services.forEach(function (el, i) {
@@ -63,12 +72,14 @@
       speedBox.classList.toggle('is-on', gear === 3);
       // Petit à-coup, comme une boîte qui enclenche un rapport
       if (!first && media.animate) {
-        media.animate([
-          { transform: 'none' },
-          { transform: 'translate(' + (-7 * dir) + 'px,2px)', offset: 0.25 },
-          { transform: 'translate(' + (3 * dir) + 'px,-1px)', offset: 0.6 },
-          { transform: 'none' }
-        ], { duration: 300, easing: 'ease-out' });
+        [media, front].forEach(function (el) {
+          el.animate([
+            { transform: 'none' },
+            { transform: 'translate(' + (-7 * dir) + 'px,2px)', offset: 0.25 },
+            { transform: 'translate(' + (3 * dir) + 'px,-1px)', offset: 0.6 },
+            { transform: 'none' }
+          ], { duration: 300, easing: 'ease-out' });
+        });
       }
     }
   }
@@ -101,9 +112,22 @@
     scene.resize(); measure(); current = target; paint(current);
   }
 
+  // À l'arrivée, le premier titre sort tout seul de derrière la voiture (dès que sa première image est là)
+  function playIntro() {
+    intro = 0;
+    var t0 = 0, mine = scene, limit = performance.now() + 2500;
+    requestAnimationFrame(function step(now) {
+      if (scene !== mine) return;
+      if (!t0 && (scene.ready() || now > limit)) t0 = now + 250;
+      intro = t0 ? clamp((now - t0) / 1500) : 0;
+      if (!raf) paint(current);
+      if (intro < 1) requestAnimationFrame(step);
+    });
+  }
+
   function setup() {
     cancelAnimationFrame(raf); raf = 0; gear = -1; scene = null;
-    media.textContent = '';
+    media.textContent = ''; front.textContent = '';
     hero.querySelectorAll('figure').forEach(function (f) { f.remove(); });
 
     if (reduced.matches) {
@@ -120,8 +144,10 @@
       return;
     }
     hero.classList.add('is-live');
-    scene = window.MSHeroScene.create(media, true);
-    measure(); current = target; paint(current);
+    scene = window.MSHeroScene.create(media, true, front);
+    measure(); current = target;
+    if (current < STOPS[1]) playIntro();
+    paint(current);
   }
 
   window.addEventListener('scroll', onScroll, { passive: true });

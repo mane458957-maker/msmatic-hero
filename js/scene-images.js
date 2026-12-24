@@ -18,14 +18,43 @@ window.MSHeroScene = (function () {
     return { x: 0.5, zoom: 1.35 };
   }
 
-  function create(box, live) {
+  // Silhouettes de la voiture (blender/film-masque.py), seulement pour les images où un texte bouge
+  var MASKS = [[0, 42], [120, 140]];
+  function hasMask(i) { return MASKS.some(function (m) { return i >= m[0] && i <= m[1]; }); }
+
+  // Voile qui garde les titres lisibles ; dessiné ici pour être identique sur le fond et sur la voiture
+  function veil(c, w, h) {
+    var g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgba(' + BG + ',.72)'); g.addColorStop(0.26, 'rgba(' + BG + ',.35)'); g.addColorStop(0.46, 'rgba(' + BG + ',0)');
+    g.addColorStop(0.86, 'rgba(' + BG + ',0)'); g.addColorStop(1, 'rgba(' + BG + ',1)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.save();
+    c.translate(w * 0.15, h * 0.23); c.scale(w * 0.36, h * 0.24);
+    g = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(' + BG + ',.94)'); g.addColorStop(0.45, 'rgba(' + BG + ',.94)'); g.addColorStop(1, 'rgba(' + BG + ',0)');
+    c.fillStyle = g; c.fillRect(-1, -1, 2, 2);
+    c.restore();
+  }
+
+  // front : boîte placée devant les textes, où l'on redessine la voiture seule
+  function create(box, live, front) {
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     var frames = [], ready = [], state = null, w = 0, h = 0, dpr = 1;
     box.appendChild(canvas);
+    var over = null, octx = null, masks = [], maskReady = [], overEmpty = true;
+    if (front) { over = document.createElement('canvas'); octx = over.getContext('2d'); front.textContent = ''; front.appendChild(over); }
+
+    function loadMask(i) {
+      if (!front || masks[i] || !hasMask(i)) return;
+      var m = masks[i] = new Image();
+      m.onload = function () { maskReady[i] = true; if (state && Math.abs(i - state.p * (COUNT - 1)) < 2) draw(); };
+      m.src = BASE.replace(/film(-m)?\/$/, 'masque/') + ('000' + i).slice(-4) + '.webp';
+    }
 
     function load(i, done) {
       if (frames[i]) { if (done) done(); return; }
       var im = frames[i] = new Image();
+      loadMask(i);
       im.onload = function () {
         ready[i] = true;
         if (state && Math.abs(i - state.p * (COUNT - 1)) < 9) draw();
@@ -53,22 +82,36 @@ window.MSHeroScene = (function () {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = 'rgb(' + BG + ')';
       ctx.fillRect(0, 0, w, h);
+      if (over && !overEmpty) { octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, over.width, over.height); overEmpty = true; }
       if (i < 0 || !w) return;
       var im = frames[i], tall = w / h < 1.1, f = focusAt(state.p);
       // paysage : l'image remplit l'écran ; portrait : bande large, fondue en haut et en bas
       var iw = tall ? w * f.zoom : Math.max(w, h * im.width / im.height), ih = iw * im.height / im.width;
       var x = Math.min(0, Math.max(w - iw, w / 2 - iw * (tall ? f.x : 0.5))), y = tall ? h * 0.5 - ih / 2 : (h - ih) / 2;
-      ctx.drawImage(im, x, y, iw, ih);
-      if (tall) [[y - 1, 1], [y + ih + 1, -1]].forEach(function (e) {
-        var g = ctx.createLinearGradient(0, e[0], 0, e[0] + e[1] * ih * 0.3);
-        g.addColorStop(0, 'rgba(' + BG + ',1)'); g.addColorStop(1, 'rgba(' + BG + ',0)');
-        ctx.fillStyle = g; ctx.fillRect(0, e[1] > 0 ? e[0] : e[0] - ih * 0.3, w, ih * 0.3);
-      });
+      function paintFrame(c) {
+        c.drawImage(im, x, y, iw, ih);
+        if (tall) [[y - 1, 1], [y + ih + 1, -1]].forEach(function (e) {
+          var g = c.createLinearGradient(0, e[0], 0, e[0] + e[1] * ih * 0.3);
+          g.addColorStop(0, 'rgba(' + BG + ',1)'); g.addColorStop(1, 'rgba(' + BG + ',0)');
+          c.fillStyle = g; c.fillRect(0, e[1] > 0 ? e[0] : e[0] - ih * 0.3, w, ih * 0.3);
+        });
+        if (live) veil(c, w, h);
+      }
+      paintFrame(ctx);
+      if (over && state.cover && maskReady[i]) {
+        octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paintFrame(octx);
+        octx.globalCompositeOperation = 'destination-in';
+        octx.drawImage(masks[i], x, y, iw, ih);
+        octx.globalCompositeOperation = 'source-over';
+        overEmpty = false;
+      }
     }
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = box.clientWidth; h = box.clientHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      if (over) { over.width = canvas.width; over.height = canvas.height; }
       if (state) draw();
     }
     function render(s) {
@@ -78,7 +121,9 @@ window.MSHeroScene = (function () {
     }
     resize();
     if (live) preload();
-    return { render: render, resize: resize };
+    // prêt quand la première image et sa silhouette sont affichables
+    function isReady() { return !!(ready[0] && (!front || maskReady[0])); }
+    return { render: render, resize: resize, ready: isReady };
   }
   return { create: create };
 })();
