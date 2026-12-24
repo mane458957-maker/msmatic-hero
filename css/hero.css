@@ -1,0 +1,89 @@
+/* Hero MS Matic. Toutes les classes commencent par "msh" pour ne pas toucher au style Divi. */
+.msh{
+  --blue:rgb(85,131,195);
+  --bg:#07090d;
+  --track:560vh;              /* longueur du scroll : plus grand = plus lent */
+  position:relative;background:var(--bg);color:#fff;
+  font-family:"Open Sans",sans-serif;
+}
+.msh *,.msh *::before{box-sizing:border-box}
+
+/* ---- Base : sans JS ou avec animations réduites, tout se lit à la suite ---- */
+.msh-ui{padding:clamp(1.25rem,3vw,2.5rem)}
+.msh-head{display:flex;align-items:center;justify-content:space-between;gap:1.5rem}
+.msh-head img{display:block;width:clamp(170px,19vw,280px);height:auto}
+.msh-head p{margin:0;padding:0;font-size:.95rem;color:#c6cfdb}
+.msh-text h1,.msh-text h2{
+  margin:0;padding:0;color:#fff;
+  font-family:"Oswald",sans-serif;font-weight:500;
+  font-size:clamp(2.5rem,6.2vw,6rem);line-height:1.08;letter-spacing:-.01em;text-wrap:balance;
+}
+.msh-text{padding:3rem 0}
+.msh-text figure{margin:1.5rem 0 0;aspect-ratio:16/9;overflow:hidden}
+.msh-media svg,.msh-text svg{display:block;width:100%;height:100%}
+.msh-shift,.msh-speed{display:none}
+
+/* ---- Mode animé ---- */
+.msh.is-live{height:var(--track)}
+.is-live .msh-stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.is-live .msh-media{position:absolute;inset:0;will-change:transform}
+.is-live .msh-ui{position:absolute;inset:0 0 auto;height:100vh;height:100svh;pointer-events:none}
+.is-live .msh-texts{position:absolute;left:clamp(1.25rem,3vw,2.5rem);right:7rem;top:clamp(6rem,17vh,11rem)}
+.is-live .msh-text{position:absolute;inset:0 0 auto;padding:0;opacity:0;will-change:opacity,transform}
+.is-live .msh-text:first-child{opacity:1}
+
+/* Levier P-R-N-D */
+.is-live .msh-shift{
+  --step:52px;
+  position:absolute;right:clamp(1.25rem,3vw,2.5rem);top:50%;
+  display:block;width:52px;height:calc(var(--step)*4);margin-top:calc(var(--step)*-2);
+  pointer-events:auto;
+}
+.msh-shift::before{ /* rainure */
+  content:"";position:absolute;right:0;top:calc(var(--step)/2);bottom:calc(var(--step)/2);
+  width:2px;background:rgba(255,255,255,.24);
+}
+.msh-knob{ /* curseur */
+  position:absolute;right:-3px;top:calc(var(--step)/2 - 13px);width:8px;height:26px;border-radius:4px;
+  background:var(--blue);
+  transform:translateY(calc(var(--step)*var(--gear,0)));
+  transition:transform .34s cubic-bezier(.3,1.75,.5,1); /* dépasse puis revient : le cran */
+}
+.msh-shift button{
+  display:block;width:100%;height:var(--step);margin:0;padding:0 24px 0 0;border:0;background:none;
+  font:500 1.25rem/1 "Oswald",sans-serif;color:#b4bdc9;text-align:right;cursor:pointer;
+  transition:color .2s,font-size .2s;
+}
+.msh-shift button:hover{color:#fff}
+.msh-shift button[aria-current]{color:#7fa8e0;font-size:1.75rem}
+.msh-shift button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+
+/* Compteur */
+.is-live .msh-speed{
+  position:absolute;right:clamp(1.25rem,3vw,2.5rem);top:calc(50% + 124px);
+  display:block;text-align:right;opacity:0;transform:translateY(10px);
+  transition:opacity .25s,transform .25s;
+}
+.is-live .msh-speed.is-on{opacity:1;transform:none}
+.msh-speed b{display:block;font:500 clamp(3.5rem,5.5vw,5.5rem)/1 "Oswald",sans-serif;font-variant-numeric:tabular-nums}
+.msh-speed span{font-size:.95rem;color:#c6cfdb}
+
+@media (max-width:767px){
+  .msh{--track:480vh}
+  .msh-head{display:block}
+  .msh-head p{margin-top:.6rem;font-size:.85rem}
+  .is-live .msh-texts{right:1.25rem;top:7.25rem}
+  .is-live .msh-shift{--step:40px;top:auto;bottom:1.25rem;margin:0;width:48px}
+  .msh-shift button{font-size:1rem;padding-right:18px}
+  .msh-shift button[aria-current]{font-size:1.35rem}
+  .msh-knob{height:20px;top:calc(var(--step)/2 - 10px)}
+  .is-live .msh-speed{right:auto;left:1.25rem;top:auto;bottom:1.25rem;text-align:left}
+  .msh-speed b{font-size:3.25rem}
+}
+@media (max-height:520px){ /* téléphone à l'horizontale */
+  .is-live .msh-shift{--step:40px;top:auto;bottom:.75rem;margin:0}
+  .is-live .msh-speed{right:6.5rem;left:auto;top:auto;bottom:.75rem}
+  .is-live .msh-texts{top:4.25rem}
+  .is-live .msh-text h1,.is-live .msh-text h2{font-size:2.25rem}
+  .msh-speed b{font-size:2.75rem}
+}
