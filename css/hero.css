@@ -71,7 +71,8 @@
 
 @media (max-width:767px){
   .msh{--track:600vh}
-  .msh-head{display:block}
+  .msh-head{display:block;text-align:center;padding-top:6vh} /* logo centré, un peu plus bas */
+  .msh-head img{margin:0 auto;width:min(56vw,240px)}
   .msh-head p{margin-top:.6rem;font-size:.85rem}
   .is-live .msh-speed{right:auto;left:1.25rem;text-align:left}
   .is-live .msh-fuel{width:auto;left:1.25rem;right:1.25rem;transform:none}
