@@ -2,7 +2,7 @@
 .msh{
   --blue:rgb(85,131,195);
   --bg:#07090d;
-  --track:720vh;              /* longueur du scroll : plus grand = plus lent */
+  --track:670vh;              /* longueur du scroll : plus grand = plus lent */
   position:relative;background:var(--bg);color:#fff;
   font-family:"Open Sans",sans-serif;
 }
@@ -21,73 +21,70 @@
 .msh-text{padding:3rem 0}
 .msh-text figure{margin:1.5rem 0 0;aspect-ratio:16/9;overflow:hidden}
 .msh-media canvas,.msh-text canvas{display:block;width:100%;height:100%}
-.msh-shift,.msh-speed{display:none}
+.msh-fuel,.msh-speed{display:none}
 
 /* ---- Mode animé ---- */
 .msh.is-live{height:var(--track)}
 .is-live .msh-stage{position:sticky;top:0;height:100vh;overflow:hidden}
 .is-live .msh-media{position:absolute;inset:0;will-change:transform}
 .is-live .msh-ui{position:absolute;inset:0 0 auto;height:100vh;height:100svh;pointer-events:none}
-.is-live .msh-texts{position:absolute;left:clamp(1.25rem,3vw,2.5rem);right:7rem;top:clamp(6rem,17vh,11rem)}
+.is-live .msh-texts{position:absolute;left:clamp(1.25rem,3vw,2.5rem);right:clamp(1.25rem,3vw,2.5rem);top:clamp(5.25rem,14vh,9.5rem)}
 .is-live .msh-text{position:absolute;inset:0 0 auto;padding:0;opacity:0;will-change:opacity,transform}
 .is-live .msh-text:first-child{opacity:1}
 
 .is-live .msh-media::after{ /* voile léger pour garder le titre et le levier lisibles */
   content:"";position:absolute;inset:0;
-  background:linear-gradient(rgba(7,9,13,.72),rgba(7,9,13,.35) 26%,transparent 46%),linear-gradient(270deg,rgba(7,9,13,.55),transparent 16%);
+  background:radial-gradient(ellipse 36% 24% at 15% 23%,rgba(7,9,13,.94) 45%,transparent),linear-gradient(rgba(7,9,13,.72),rgba(7,9,13,.35) 26%,transparent 46%),linear-gradient(0deg,#07090d,transparent 14%);
 }
 
-/* Levier P-R-N-D */
-.is-live .msh-shift{
-  --step:52px;
-  position:absolute;right:clamp(1.25rem,3vw,2.5rem);top:50%;
-  display:block;width:52px;height:calc(var(--step)*4);margin-top:calc(var(--step)*-2);
-  pointer-events:auto;
+/* Service montré pendant N */
+.msh-svc{list-style:none;margin:.75rem 0 0;padding:0;font-size:clamp(1.15rem,1.9vw,1.75rem);line-height:1.35;color:#a9c8f5}
+.msh-svc li{margin:0}
+.is-live .msh-svc{position:relative}
+.is-live .msh-svc li{position:absolute;left:0;top:0;opacity:0;will-change:opacity,transform}
+
+/* Jauge d'essence */
+.is-live .msh-fuel{
+  position:absolute;left:50%;bottom:clamp(1.25rem,3.4vh,2.25rem);transform:translateX(-50%);
+  display:flex;align-items:center;gap:.7rem;width:clamp(300px,30vw,460px);
+  font:500 1.05rem/1 "Oswald",sans-serif;color:#c6cfdb;
 }
-.msh-shift::before{ /* rainure */
-  content:"";position:absolute;right:0;top:calc(var(--step)/2);bottom:calc(var(--step)/2);
-  width:2px;background:rgba(255,255,255,.24);
+.msh-fuel svg{flex:none;width:24px;height:24px;margin-right:.1rem;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:color .3s}
+.msh-fuel b{font-weight:500;transition:color .3s}
+.msh-fuel span{ /* segments inclinés, comme les barres du logo */
+  position:relative;flex:1;height:14px;transform:skewX(-24deg);background:rgba(255,255,255,.2);
+  -webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),transparent calc(5% - 3px) 5%);
+  mask:repeating-linear-gradient(90deg,#000 0 calc(5% - 3px),transparent calc(5% - 3px) 5%);
 }
-.msh-knob{ /* curseur */
-  position:absolute;right:-3px;top:calc(var(--step)/2 - 13px);width:8px;height:26px;border-radius:4px;
-  background:var(--blue);
-  transform:translateY(calc(var(--step)*var(--gear,0)));
-  transition:transform .34s cubic-bezier(.3,1.75,.5,1); /* dépasse puis revient : le cran */
-}
-.msh-shift button{
-  display:block;width:100%;height:var(--step);margin:0;padding:0 24px 0 0;border:0;background:none;
-  font:500 1.25rem/1 "Oswald",sans-serif;color:#b4bdc9;text-align:right;cursor:pointer;
-  transition:color .2s,font-size .2s;
-}
-.msh-shift button:hover{color:#fff}
-.msh-shift button[aria-current]{color:#7fa8e0;font-size:1.75rem}
-.msh-shift button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.msh-fuel i{position:absolute;inset:0;background:linear-gradient(90deg,var(--blue),#a9ccff);clip-path:inset(0 calc(100% - var(--fuel,0%)) 0 0)}
+.msh-fuel.is-low svg,.msh-fuel.is-low b:first-of-type{color:#ff9a2e}
+.msh-fuel.is-low svg{animation:msh-low 1.3s ease-in-out infinite}
+.msh-fuel.is-full b:last-of-type{color:#fff}
+.msh-fuel.is-full i{animation:msh-full .7s ease-out}
+@keyframes msh-low{50%{opacity:.35}}
+@keyframes msh-full{0%{filter:none}25%{filter:brightness(2.2)}100%{filter:none}}
 
 /* Compteur */
 .is-live .msh-speed{
-  position:absolute;right:clamp(1.25rem,3vw,2.5rem);top:calc(50% + 124px);
+  position:absolute;right:clamp(1.25rem,3vw,2.5rem);bottom:clamp(1.25rem,3vw,2.25rem);
   display:block;text-align:right;opacity:0;transform:translateY(10px);
   transition:opacity .25s,transform .25s;
 }
 .is-live .msh-speed.is-on{opacity:1;transform:none}
-.msh-speed b{display:block;font:500 clamp(3.5rem,5.5vw,5.5rem)/1 "Oswald",sans-serif;font-variant-numeric:tabular-nums}
+.msh-speed b{display:block;font:500 clamp(2.5rem,3.6vw,3.5rem)/1 "Oswald",sans-serif;font-variant-numeric:tabular-nums}
 .msh-speed span{font-size:.95rem;color:#c6cfdb}
 
 @media (max-width:767px){
-  .msh{--track:620vh}
+  .msh{--track:600vh}
   .msh-head{display:block}
   .msh-head p{margin-top:.6rem;font-size:.85rem}
   .is-live .msh-texts{right:1.25rem;top:7.25rem}
-  .is-live .msh-shift{--step:40px;top:auto;bottom:1.25rem;margin:0;width:48px}
-  .msh-shift button{font-size:1rem;padding-right:18px}
-  .msh-shift button[aria-current]{font-size:1.35rem}
-  .msh-knob{height:20px;top:calc(var(--step)/2 - 10px)}
-  .is-live .msh-speed{right:auto;left:1.25rem;top:auto;bottom:1.25rem;text-align:left}
-  .msh-speed b{font-size:3.25rem}
+  .is-live .msh-speed{right:auto;left:1.25rem;bottom:4.25rem;text-align:left}
+  .is-live .msh-fuel{width:auto;left:1.25rem;right:1.25rem;bottom:1.5rem;transform:none}
+  .msh-speed b{font-size:2.75rem}
 }
 @media (max-height:520px){ /* téléphone à l'horizontale */
-  .is-live .msh-shift{--step:40px;top:auto;bottom:.75rem;margin:0}
-  .is-live .msh-speed{right:6.5rem;left:auto;top:auto;bottom:.75rem}
+  .is-live .msh-speed{bottom:.75rem}
   .is-live .msh-texts{top:4.25rem}
   .is-live .msh-text h1,.is-live .msh-text h2{font-size:2.25rem}
   .msh-speed b{font-size:2.75rem}

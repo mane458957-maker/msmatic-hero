@@ -1,20 +1,21 @@
 /* Scène réaliste : une suite d'images calculées dans Blender, avancée par le scroll.
-   Pour passer à la qualité finale : remplacer les fichiers de img/film/ et ajuster COUNT. */
+   Pour passer à la qualité finale : remplacer les fichiers de img/film/ (1600 px) et img/film-m/ (1000 px, téléphones), puis ajuster COUNT. */
 window.MSHeroScene = (function () {
-  var COUNT = 144;
-  var BASE = (document.currentScript && document.currentScript.src || '').replace(/js\/[^/]*$/, '') + 'img/film/';
+  var COUNT = 161;
+  var BASE = (document.currentScript && document.currentScript.src || '').replace(/js\/[^/]*$/, '') + 'img/' + (Math.min(screen.width, screen.height) < 600 ? 'film-m/' : 'film/');   // images plus légères sur téléphone
   var BG = '7,9,13';
-  // Sur téléphone l'image est rognée : point horizontal à garder au centre (0 = gauche, 1 = droite)
-  var FOCUS = [[0, 0.6], [0.14, 0.5], [0.3, 0.5], [0.36, 0.42], [0.44, 0.38], [0.62, 0.42], [0.7, 0.48], [0.8, 0.62], [0.9, 0.55], [1, 0.52]];
+  // Sur téléphone l'image est rognée : [avancement, point horizontal au centre, zoom]
+  var FOCUS = [[0, 0.5, 1.3], [0.175, 0.5, 1.3], [0.246, 0.47, 1.5], [0.35, 0.47, 1.5], [0.46, 0.5, 1.5], [0.512, 0.5, 1.5], [0.56, 0.5, 1.3], [0.632, 0.5, 1.3], [0.675, 0.46, 1.55], [0.722, 0.46, 1.55], [0.85, 0.42, 1.35], [1, 0.3, 1.35]];
 
   function url(i) { return BASE + ('000' + i).slice(-4) + '.webp'; }
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function focusAt(p) {
     for (var i = 1; i < FOCUS.length; i++) if (p <= FOCUS[i][0]) {
       var a = FOCUS[i - 1], b = FOCUS[i], t = (p - a[0]) / (b[0] - a[0]);
-      return a[1] + (b[1] - a[1]) * t * t * (3 - 2 * t);
+      t = t * t * (3 - 2 * t);
+      return { x: a[1] + (b[1] - a[1]) * t, zoom: a[2] + (b[2] - a[2]) * t };
     }
-    return 0.5;
+    return { x: 0.5, zoom: 1.35 };
   }
 
   function create(box, live) {
@@ -47,39 +48,22 @@ window.MSHeroScene = (function () {
       return -1;
     }
 
-    function streaks(p, speed) { // effet de vitesse : traits qui partent du point de fuite
-      var k = clamp((speed - 35) / 85);
-      if (!k) return;
-      var cx = w * 0.42, cy = h * 0.42, R = Math.max(w, h) * 0.75;
-      ctx.lineCap = 'round';
-      for (var i = 0; i < 46; i++) {
-        var a = i * 2.39996, z = (i * 0.618 + p * 34) % 1, r = R * (0.34 + z * z * 0.8), len = R * 0.16 * k * (0.3 + z);
-        ctx.strokeStyle = 'rgba(190,214,248,' + (0.3 * k * z).toFixed(3) + ')';
-        ctx.lineWidth = 0.6 + z * 1.4;
-        ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
-        ctx.lineTo(cx + Math.cos(a) * (r + len), cy + Math.sin(a) * (r + len));
-        ctx.stroke();
-      }
-    }
-
     function draw() {
       var i = nearest(Math.round(clamp(state.p) * (COUNT - 1)));
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = 'rgb(' + BG + ')';
       ctx.fillRect(0, 0, w, h);
       if (i < 0 || !w) return;
-      var im = frames[i], tall = w / h < 1.1;
+      var im = frames[i], tall = w / h < 1.1, f = focusAt(state.p);
       // paysage : l'image remplit l'écran ; portrait : bande large, fondue en haut et en bas
-      var iw = tall ? Math.max(w * 1.42, h * 0.62) : Math.max(w, h * im.width / im.height), ih = iw * im.height / im.width;
-      var x = Math.min(0, Math.max(w - iw, w / 2 - iw * (tall ? focusAt(state.p) : 0.5))), y = tall ? h * 0.52 - ih / 2 : (h - ih) / 2;
+      var iw = tall ? w * f.zoom : Math.max(w, h * im.width / im.height), ih = iw * im.height / im.width;
+      var x = Math.min(0, Math.max(w - iw, w / 2 - iw * (tall ? f.x : 0.5))), y = tall ? h * 0.5 - ih / 2 : (h - ih) / 2;
       ctx.drawImage(im, x, y, iw, ih);
       if (tall) [[y - 1, 1], [y + ih + 1, -1]].forEach(function (e) {
         var g = ctx.createLinearGradient(0, e[0], 0, e[0] + e[1] * ih * 0.3);
         g.addColorStop(0, 'rgba(' + BG + ',1)'); g.addColorStop(1, 'rgba(' + BG + ',0)');
         ctx.fillStyle = g; ctx.fillRect(0, e[1] > 0 ? e[0] : e[0] - ih * 0.3, w, ih * 0.3);
       });
-      if (live) streaks(state.p, state.speed);
     }
     function resize() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);

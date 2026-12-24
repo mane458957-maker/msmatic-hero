@@ -27,17 +27,22 @@
       <div class="msh-texts">
         <article class="msh-text" data-gear="P"><h1>¿Tu coche no va bien?</h1></article>
         <article class="msh-text" data-gear="R"><h2>Encontramos la avería</h2></article>
-        <article class="msh-text" data-gear="N"><h2>La reparamos</h2></article>
+        <article class="msh-text" data-gear="N"><h2>La reparamos</h2>
+          <ul class="msh-svc">
+            <li>Cambios automáticos</li>
+            <li>Mecánica</li>
+            <li>Diagnosis y sistema eléctrico</li>
+            <li>Neumáticos</li>
+          </ul>
+        </article>
         <article class="msh-text" data-gear="D"><h2>Vuelve a la carretera</h2></article>
       </div>
 
-      <nav class="msh-shift" aria-label="Etapas">
-        <span class="msh-knob" aria-hidden="true"></span>
-        <button type="button" aria-label="P: ¿Tu coche no va bien?">P</button>
-        <button type="button" aria-label="R: Encontramos la avería">R</button>
-        <button type="button" aria-label="N: La reparamos">N</button>
-        <button type="button" aria-label="D: Vuelve a la carretera">D</button>
-      </nav>
+      <!-- Jauge d'essence : se remplit avec le scroll, pleine quand la voiture part -->
+      <div class="msh-fuel" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M2.5 21h14M7 6.5h5v4H7zM15 12h1.5a1.5 1.5 0 0 1 1.5 1.5V17a1.6 1.6 0 0 0 3.2 0V9.2L18 6"/></svg>
+        <b>E</b><span><i></i></span><b>F</b>
+      </div>
 
       <div class="msh-speed" aria-hidden="true"><b>0</b><span>km/h</span></div>
     </div>
