@@ -1,14 +1,18 @@
 /* Scène réaliste : une suite d'images calculées dans Blender, avancée par le scroll.
-   Pour passer à la qualité finale : remplacer les fichiers de img/film/ (1600 px) et img/film-m/ (1000 px, téléphones), puis ajuster COUNT. */
+   Pour passer à la qualité finale : remplacer les fichiers de img/film/ (1600 px), img/film-m/ (1000 px, téléphones) et img/film-hd/ (2880 px, affichés à l'arrêt), puis augmenter V. */
 window.MSHeroScene = (function () {
   var COUNT = 161;
-  var V = 2;   // à augmenter quand les images changent, pour ne pas garder les anciennes en mémoire
-  var BASE = (document.currentScript && document.currentScript.src || '').replace(/js\/[^/]*$/, '') + 'img/' + (Math.min(screen.width, screen.height) < 600 ? 'film-m/' : 'film/');   // images plus légères sur téléphone
+  var V = 3;   // à augmenter quand les images changent, pour ne pas garder les anciennes en mémoire
+  var IMG = (document.currentScript && document.currentScript.src || '').replace(/js\/[^/]*$/, '') + 'img/';
+  var PHONE = Math.min(screen.width, screen.height) < 600;
+  var BASE = IMG + (PHONE ? 'film-m/' : 'film/');   // images plus légères sur téléphone
+  // Dès que le scroll s'arrête, l'image affichée est remplacée par sa version haute définition
+  var HD = 'film-hd/', HD_WAIT = 130;
   var BG = '7,9,13';
   // Sur téléphone l'image est rognée : [avancement, point horizontal au centre, zoom]
-  var FOCUS = [[0, 0.5, 1.3], [0.175, 0.5, 1.3], [0.246, 0.47, 1.5], [0.35, 0.47, 1.5], [0.46, 0.5, 1.5], [0.512, 0.5, 1.5], [0.56, 0.5, 1.3], [0.632, 0.5, 1.3], [0.675, 0.46, 1.55], [0.722, 0.46, 1.55], [0.85, 0.42, 1.35], [1, 0.3, 1.35]];
+  var FOCUS = [[0, 0.5, 1.3], [0.175, 0.5, 1.3], [0.246, 0.47, 1.5], [0.35, 0.47, 1.5], [0.46, 0.5, 1.5], [0.512, 0.5, 1.5], [0.56, 0.53, 1.3], [0.632, 0.53, 1.3], [0.675, 0.46, 1.55], [0.722, 0.46, 1.55], [0.85, 0.42, 1.35], [1, 0.3, 1.35]];
 
-  function url(i) { return BASE + ('000' + i).slice(-4) + '.webp?v=' + V; }
+  function url(i, hd) { return (hd ? IMG + HD : BASE) + ('000' + i).slice(-4) + '.webp?v=' + V; }
   function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
   function focusAt(p) {
     for (var i = 1; i < FOCUS.length; i++) if (p <= FOCUS[i][0]) {
@@ -41,6 +45,7 @@ window.MSHeroScene = (function () {
   function create(box, live, front) {
     var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
     var frames = [], ready = [], state = null, w = 0, h = 0, dpr = 1;
+    var sharp = [], timer = 0;
     box.appendChild(canvas);
     var over = null, octx = null, masks = [], maskReady = [], overEmpty = true;
     if (front) { over = document.createElement('canvas'); octx = over.getContext('2d'); front.textContent = ''; front.appendChild(over); }
@@ -48,8 +53,8 @@ window.MSHeroScene = (function () {
     function loadMask(i) {
       if (!front || masks[i] || !hasMask(i)) return;
       var m = masks[i] = new Image();
-      m.onload = function () { maskReady[i] = true; if (state && Math.abs(i - state.p * (COUNT - 1)) < 2) draw(); };
-      m.src = BASE.replace(/film(-m)?\/$/, 'masque/') + ('000' + i).slice(-4) + '.webp';
+      m.onload = function () { maskReady[i] = true; if (state && Math.abs(i - state.p * (COUNT - 1)) < 2) { draw(); settle(); } };
+      m.src = IMG + 'masque/' + ('000' + i).slice(-4) + '.webp';
     }
 
     function load(i, done) {
@@ -58,7 +63,7 @@ window.MSHeroScene = (function () {
       loadMask(i);
       im.onload = function () {
         ready[i] = true;
-        if (state && Math.abs(i - state.p * (COUNT - 1)) < 9) draw();
+        if (state && Math.abs(i - state.p * (COUNT - 1)) < 9) { draw(); settle(); }
         if (done) done();
       };
       im.onerror = function () { if (done) done(); };
@@ -78,14 +83,38 @@ window.MSHeroScene = (function () {
       return -1;
     }
 
-    function draw() {
-      var i = nearest(Math.round(clamp(state.p) * (COUNT - 1)));
+    // Nombre de points du canevas : léger en mouvement, maximal à l'arrêt
+    function density(d) {
+      if (d === dpr && canvas.width === Math.round(w * d)) return;
+      dpr = d;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      if (over) { over.width = canvas.width; over.height = canvas.height; }
+    }
+    function sharpen() {
+      var i = Math.round(clamp(state.p) * (COUNT - 1)), im = new Image();
+      function show() { if (state && Math.round(clamp(state.p) * (COUNT - 1)) === i && !timer) draw(im, i); }
+      for (var k = 0; k < sharp.length; k++) if (sharp[k].i === i) { im = sharp[k].im; if (im.complete && im.naturalWidth) show(); return; }
+      sharp.push({ i: i, im: im }); if (sharp.length > 6) sharp.shift();   // on n'en garde que quelques-unes en mémoire
+      im.onload = show;
+      im.src = url(i, true);
+    }
+    function settle() {
+      if (!HD || !live) return;
+      clearTimeout(timer);
+      timer = setTimeout(function () { timer = 0; sharpen(); }, HD_WAIT);
+    }
+
+    function draw(hd, at) {
+      var i = hd ? at : nearest(Math.round(clamp(state.p) * (COUNT - 1)));
+      var normal = Math.min(window.devicePixelRatio || 1, 2);
+      // à l'arrêt : toute la finesse de l'image HD, pour rester net quand on zoome avec les doigts (plafond de 8 millions de points)
+      density(hd && w ? Math.max(normal, Math.min(hd.width / (w / h < 1.1 ? w * focusAt(state.p).zoom : Math.max(w, h * hd.width / hd.height)), 5, Math.sqrt(8e6 / (w * h)))) : normal);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.fillStyle = 'rgb(' + BG + ')';
       ctx.fillRect(0, 0, w, h);
       if (over && !overEmpty) { octx.setTransform(1, 0, 0, 1, 0, 0); octx.clearRect(0, 0, over.width, over.height); overEmpty = true; }
       if (i < 0 || !w) return;
-      var im = frames[i], tall = w / h < 1.1, f = focusAt(state.p);
+      var im = hd || frames[i], tall = w / h < 1.1, f = focusAt(state.p);
       // paysage : l'image remplit l'écran ; portrait : bande large, fondue en haut et en bas
       var iw = tall ? w * f.zoom : Math.max(w, h * im.width / im.height), ih = iw * im.height / im.width;
       var x = Math.min(0, Math.max(w - iw, w / 2 - iw * (tall ? f.x : 0.5))), y = tall ? h * 0.5 - ih / 2 : (h - ih) / 2;
@@ -109,16 +138,15 @@ window.MSHeroScene = (function () {
       }
     }
     function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = box.clientWidth; h = box.clientHeight;
-      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      if (over) { over.width = canvas.width; over.height = canvas.height; }
-      if (state) draw();
+      canvas.width = 0;
+      if (state) { draw(); settle(); }
     }
     function render(s) {
       state = s;
       if (!live) load(Math.round(s.p * (COUNT - 1)));
       draw();
+      settle();
     }
     resize();
     if (live) preload();
